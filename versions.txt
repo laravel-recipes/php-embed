@@ -5,4 +5,6 @@
 # whose latest release doesn't compile against that PHP yet.
 8.4
 8.5
-8.6 -apcu  # APCu 5.1.28 doesn't build against PHP 8.6; its fix isn't released yet
+# 8.6 is paused: as of 2026-12-07, apcu 5.1.28, msgpack 3.0.1, igbinary
+# 3.2.17RC1, redis 6.3.0, imagick 3.8.1 and grpc 1.86.0 don't compile against
+# PHP 8.6.0. All but grpc have the fix on their main branch, unreleased.
