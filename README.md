@@ -26,11 +26,11 @@ Nothing else is published: other platforms and extension sets are a fork away (s
 Pin a release and its checksum in your build script:
 
 ```bash
-PHP_EMBED=php-embed-8.5.1-linux-aarch64
-PHP_EMBED_SHA256=...   # from the release notes or the .sha256 asset
+PHP_EMBED=php-embed-8.5.13-linux-aarch64
+PHP_EMBED_SHA256=68a0156364c9fde3ca416d3d96b17141145609c48d406534432f6cb6c43f35ec   # from the release notes or the .sha256 asset
 PHP_EMBED_URL=${PHP_EMBED_URL:-https://github.com/laravel-recipes/php-embed/releases/download}
 
-curl -fsSL -o /tmp/php.tgz "$PHP_EMBED_URL/php-8.5.1/$PHP_EMBED.tar.gz"
+curl -fsSL -o /tmp/php.tgz "$PHP_EMBED_URL/php-8.5.13/$PHP_EMBED.tar.gz"
 echo "$PHP_EMBED_SHA256  /tmp/php.tgz" | sha256sum -c -
 tar -xzf /tmp/php.tgz -C .php --strip-components=1
 
@@ -52,12 +52,12 @@ Tags are `php-<version>`, and `php-<version>-r2`, `-r3`... when the same PHP ver
 
 You need your own build when your app needs an extension that isn't here, or when you deploy somewhere other than Laravel Cloud.
 
-1. Fork this repository (or use it as a template) and enable Actions.
-2. Edit [`craft.yml`](craft.yml): add or remove extensions (any [static-php-cli extension](https://static-php.dev/en/guide/extensions.html)). Edit [`versions.txt`](versions.txt) for other PHP versions; `8.6 -apcu` leaves an extension out of one version. For another platform, change `runs-on` in the workflow to a runner with the OS you deploy to, because the build links against that runner's glibc.
+1. Fork this repository and keep the fork public: apps download releases anonymously, and attestations on private repositories need GitHub Enterprise Cloud. GitHub disables Actions in a new fork, so enable them in the Actions tab, then enable the Build workflow so its daily schedule runs.
+2. Edit [`craft.yml`](craft.yml): add or remove extensions (any [static-php-cli extension](https://static-php.dev/en/guide/extensions.html) that is thread-safe). The [`recipes/custom-php-embed-build`](https://github.com/laravel-recipes/php-embed/compare/main...recipes/custom-php-embed-build) branch adds `yaml` as an example. Edit [`versions.txt`](versions.txt) for other PHP versions; `8.6 -apcu` leaves an extension out of one version. For another platform, change `runs-on` in the workflow to a runner with the OS you deploy to, because the build links against that runner's glibc.
 3. Push. Your fork's Actions build, smoke-test and release, and keep doing so for every new PHP patch release.
-4. Point your app's build at your releases with `PHP_EMBED_URL=https://github.com/<you>/php-embed/releases/download`.
+4. Point your app's build at your releases: `PHP_EMBED_URL=https://github.com/<you>/php-embed/releases/download`, plus the `PHP_EMBED_TAG` and `PHP_EMBED_SHA256` of the release.
 
-To build locally instead, on the OS you deploy to: `./build.sh 8.5`, then `smoke/run.sh dist/php-embed-*.tar.gz` (needs Go and Rust). `EXTENSIONS=ctype,mbstring,opcache ./build.sh 8.5` overrides the extension list for a quick test. A full build takes about an hour on 4 cores, mostly grpc, imagick and their libraries.
+To build locally instead, on the OS you deploy to: `./build.sh 8.5`, then `smoke/run.sh dist/php-embed-*.tar.gz` (needs Go and Rust). `EXTENSIONS=ctype,mbstring,opcache ./build.sh 8.5` replaces the whole extension list, which is only good for a quick test: Laravel won't boot without extensions such as `filter`. A full build takes about 45 minutes on GitHub's 4-core arm64 runners, mostly grpc, imagick and their libraries.
 
 Builds use [static-php-cli](https://github.com/crazywhalecc/static-php-cli), pinned in `build.sh`, which builds PHP and each library from source.
 
