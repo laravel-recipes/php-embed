@@ -1,5 +1,8 @@
 # The PHP version lines to build, newest last. We build the three newest;
 # apps on older PHP upgrade first.
+#
+# "-name" after a version leaves that extension out of it, for an extension
+# whose latest release doesn't compile against that PHP yet.
 8.4
 8.5
-8.6
+8.6 -apcu  # APCu 5.1.28 doesn't build against PHP 8.6; its fix isn't released yet
