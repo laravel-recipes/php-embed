@@ -67,6 +67,7 @@ extensions:
   - xmlreader
   - xmlwriter
   - xsl
+  - yaml
   - zip
   - zlib
 
