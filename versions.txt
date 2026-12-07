@@ -1,5 +1,5 @@
-# The PHP version lines to build, newest last. We build the three newest;
-# apps on older PHP upgrade first.
+# The PHP version lines to build, newest last. We aim for the three newest;
+# apps on older PHP upgrade first. We publish 8.4 and 8.5 for now.
 #
 # "-name" after a version leaves that extension out of it, for an extension
 # whose latest release doesn't compile against that PHP yet.
