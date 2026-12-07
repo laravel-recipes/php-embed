@@ -13,6 +13,9 @@ all=${1:-}
 
 base=$(cat craft.yml build.sh | sha256sum | cut -c1-16)
 releases=$(gh release list --limit 200 --json tagName --jq '.[].tagName' 2>/dev/null || true)
+# Tags too: a fork can inherit this repository's tags without its releases,
+# and a new release must not reuse one of those names.
+releases=$( (echo "$releases"; git ls-remote --tags --refs origin 2>/dev/null | sed 's|.*refs/tags/||') | sort -u)
 extensions=$(awk '/^extensions:/ { on = 1; next } on && /^  - / { print $2; next } on { exit }' craft.yml)
 
 matrix=()
@@ -34,7 +37,7 @@ while read -r minor rest; do
 	tags=$(grep -E "^php-$version(-r[0-9]+)?$" <<<"$releases" || true)
 	built=false
 	for tag in $tags; do
-		gh release view "$tag" --json body --jq .body | grep -qx "Inputs: $inputs" && built=true
+		gh release view "$tag" --json body --jq .body 2>/dev/null | grep -qx "Inputs: $inputs" && built=true
 	done
 	n=$(grep -c . <<<"$tags" || true)
 	tag=php-$version
