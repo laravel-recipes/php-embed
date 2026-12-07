@@ -1,0 +1,115 @@
+name: Build
+
+# Pull requests build every version without releasing. Pushes to main, the
+# daily schedule and manual runs build only what has no release yet (a new PHP
+# patch release, or a change to craft.yml or build.sh) and publish it.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Rebuild every version, even ones already released
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALL: ${{ github.event_name == 'pull_request' || inputs.all && '--all' || '' }}
+        run: |
+          matrix=$(./plan.sh ${ALL:+--all})
+          echo "$matrix" | jq .
+          echo "matrix=$matrix" >>"$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.matrix).include[0] != null
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: PHP ${{ matrix.version }}
+    # Laravel Cloud runs Ubuntu 24.04 on AWS Graviton (arm64). Building on the
+    # same OS means linking against the same glibc.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends \
+            autoconf automake bison cmake flex gettext libtool make patch pkg-config re2c
+
+      - uses: actions/cache@v4
+        with:
+          path: work/downloads
+          key: downloads-${{ matrix.version }}-${{ hashFiles('craft.yml', 'build.sh') }}
+          restore-keys: downloads-${{ matrix.version }}-
+
+      - name: Build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./build.sh ${{ matrix.version }}
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: smoke/go/go.mod
+          cache-dependency-path: smoke/go/go.sum
+
+      - name: Smoke test (CLI, Go via FrankenPHP, Rust via the embed API)
+        run: smoke/run.sh dist/php-embed-*.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: php-embed-${{ matrix.version }}
+          path: dist/
+          retention-days: 14
+
+      - name: Attest
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: dist/php-embed-*.tar.gz
+
+      - name: Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ matrix.tag }}
+        run: |
+          archive=$(ls dist/php-embed-*.tar.gz)
+          manifest=$(tar -xzOf "$archive" --wildcards '*/manifest.json')
+          {
+            echo "PHP $(jq -r .php <<<"$manifest"), thread-safe, embed and CLI SAPIs, for Linux $(jq -r .arch <<<"$manifest") with glibc $(jq -r .glibc <<<"$manifest") or later (built on $(jq -r .built_on <<<"$manifest"))."
+            echo
+            echo "Extensions: $(jq -r '.modules | join(", ")' <<<"$manifest")"
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 "$archive.sha256")\`"
+            echo
+            echo "Inputs: $(jq -r .inputs <<<"$manifest")"
+          } >notes.md
+          gh release create "$TAG" "$archive" "$archive.sha256" \
+            --title "$TAG" --notes-file notes.md --target "$GITHUB_SHA"

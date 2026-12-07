@@ -1,0 +1,5 @@
+# The PHP version lines to build, newest last. We build the three newest;
+# apps on older PHP upgrade first.
+8.4
+8.5
+8.6

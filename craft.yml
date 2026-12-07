@@ -1,0 +1,89 @@
+# What php-embed builds. This file is the whole configuration: fork the repo,
+# edit it, push, and your fork's Actions publish your own builds.
+#
+# It is a static-php-cli v3 craft file (https://static-php.dev/en/develop/craft-yml).
+# build.sh fills in php-version from its argument and builds natively against the
+# system glibc, so build on the OS you deploy to (Laravel Cloud: Ubuntu 24.04 arm64).
+
+php-version: "8.5"
+
+# Laravel Cloud's PHP runtime extensions (https://cloud.laravel.com/docs/environments),
+# minus three:
+# - pspell: static-php-cli has no recipe for it (it needs aspell).
+# - sqlsrv, pdo_sqlsrv: they also need Microsoft's ODBC driver (msodbcsql18)
+#   installed on the server at runtime, which Laravel Cloud's non-PHP runtimes
+#   don't have. Add them in a fork that also ships the driver.
+# Core, date, hash, json, libxml, pcre, random, Reflection, SPL and standard are
+# always built in.
+extensions:
+  - apcu
+  - bcmath
+  - calendar
+  - ctype
+  - curl
+  - dom
+  - ev
+  - excimer
+  - exif
+  - fileinfo
+  - filter
+  - ftp
+  - gd
+  - gettext
+  - gmp
+  - grpc
+  - iconv
+  - igbinary
+  - imagick
+  - imap
+  - intl
+  - ldap
+  - mbstring
+  - mongodb
+  - msgpack
+  - mysqli
+  - mysqlnd
+  - opcache
+  - openssl
+  - pcntl
+  - pdo
+  - pdo_mysql
+  - pdo_pgsql
+  - pdo_sqlite
+  - phar
+  - posix
+  - readline
+  - redis
+  - session
+  - shmop
+  - simplexml
+  - soap
+  - sockets
+  - sodium
+  - sqlite3
+  - tokenizer
+  - xml
+  - xmlreader
+  - xmlwriter
+  - xsl
+  - zip
+  - zlib
+
+packages: []
+
+# embed: libphp.a, which a Go or Rust server links in.
+# cli: a matching php binary, for Composer and other tools during the build.
+sapi: embed,cli
+
+clean-build: false
+
+build-options:
+  # A server runs PHP requests on several threads, so PHP must be thread-safe.
+  enable-zts: true
+  with-suggests: false
+  no-strip: false
+
+download-options:
+  parallel: 8
+  retry: 5
+  custom-git: []
