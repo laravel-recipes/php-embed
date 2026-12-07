@@ -74,6 +74,13 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: ./build.sh ${{ matrix.version }}
 
+      # static-php-cli keeps compiler output in its log files, not the console.
+      - name: Show build log
+        if: failure()
+        run: |
+          grep -n -B3 -A6 -E 'error:|Error [0-9]+' work/log/spc.shell.log | head -n 200 || true
+          tail -n 60 work/log/spc.shell.log
+
       - uses: actions/setup-go@v6
         with:
           go-version-file: smoke/go/go.mod
