@@ -2,7 +2,7 @@
 
 Prebuilt, thread-safe PHP for embedding in a Go or Rust server on [Laravel Cloud](https://cloud.laravel.com). Each release is one archive per PHP version:
 
-- `lib/libphp.a` and every static library it needs, so the server binary depends only on glibc
+- `lib/libphp.a` and every static library it needs, so the server binary needs only the system C and C++ runtimes (glibc, libstdc++), which every Ubuntu has
 - `include/` (PHP's headers), `bin/php-config`
 - `bin/php`, a matching CLI for Composer and other build steps
 - `php-embed.env`, the compiler and linker flags

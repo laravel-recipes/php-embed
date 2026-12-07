@@ -26,5 +26,5 @@ export CGO_LDFLAGS=$(eval echo "$PHP_EMBED_LDFLAGS")
 (cd "$here/rust" && CARGO_TARGET_DIR="$tmp/rust" cargo build --quiet --release)
 "$tmp/rust/release/php-embed-smoke" "$here/check.php"
 
-echo "shared libraries (expect only glibc and libgcc):"
+echo "shared libraries (expect only glibc, libgcc and libstdc++):"
 ldd "$tmp/go-smoke" | sed 's/^/  /'
