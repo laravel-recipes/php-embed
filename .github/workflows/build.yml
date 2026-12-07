@@ -123,5 +123,10 @@ jobs:
             echo
             echo "Inputs: $(jq -r .inputs <<<"$manifest")"
           } >notes.md
+          # Tag the built commit first. Letting `gh release create --target` make
+          # the tag fails with a 403 whenever main's workflow files have changed
+          # since this commit: GitHub then wants a permission GITHUB_TOKEN can't have.
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null ||
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)" = "$GITHUB_SHA" ]
           gh release create "$TAG" "$archive" "$archive.sha256" \
-            --title "$TAG" --notes-file notes.md --target "$GITHUB_SHA"
+            --title "$TAG" --notes-file notes.md --verify-tag
