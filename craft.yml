@@ -8,8 +8,10 @@
 php-version: "8.5"
 
 # Laravel Cloud's PHP runtime extensions (https://cloud.laravel.com/docs/environments),
-# minus three:
+# minus four:
 # - pspell: static-php-cli has no recipe for it (it needs aspell).
+# - imap: not thread-safe, so it can't be built into a ZTS PHP. (It also left
+#   PHP core in 8.4; most apps have moved to a pure-PHP IMAP library.)
 # - sqlsrv, pdo_sqlsrv: they also need Microsoft's ODBC driver (msodbcsql18)
 #   installed on the server at runtime, which Laravel Cloud's non-PHP runtimes
 #   don't have. Add them in a fork that also ships the driver.
@@ -35,7 +37,6 @@ extensions:
   - iconv
   - igbinary
   - imagick
-  - imap
   - intl
   - ldap
   - mbstring

@@ -16,7 +16,7 @@ It's what the Laravel strangler-fig setup uses to run a Laravel PHP app inside a
 | --- | --- |
 | PHP | the three newest version lines: 8.4, 8.5 and 8.6 ([`versions.txt`](versions.txt)). Upgrade an app to 8.4 first. |
 | Platform | Linux arm64, built on Ubuntu 24.04, which is what Laravel Cloud runs (AWS Graviton). Needs glibc 2.39 or later. |
-| Extensions | Laravel Cloud's PHP runtime set, except `pspell` and the SQL Server drivers ([`craft.yml`](craft.yml) says why). |
+| Extensions | Laravel Cloud's PHP runtime set, except `pspell`, `imap` and the SQL Server drivers ([`craft.yml`](craft.yml) says why). |
 | Thread safety | ZTS, as a multi-threaded server needs. |
 
 Nothing else is published: other platforms and extension sets are a fork away (see below).
