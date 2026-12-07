@@ -16,7 +16,7 @@ It's what the Laravel strangler-fig setup uses to run a Laravel PHP app inside a
 | --- | --- |
 | PHP | the three newest version lines: 8.4, 8.5 and 8.6 ([`versions.txt`](versions.txt)). Upgrade an app to 8.4 first. |
 | Platform | Linux arm64, built on Ubuntu 24.04, which is what Laravel Cloud runs (AWS Graviton). Needs glibc 2.39 or later. |
-| Extensions | Laravel Cloud's PHP runtime set, except `pspell`, `imap` and the SQL Server drivers ([`craft.yml`](craft.yml) says why). |
+| Extensions | Laravel Cloud's PHP runtime set, except `pspell`, `imap` and the SQL Server drivers ([`craft.yml`](craft.yml) says why). PHP 8.6 also lacks `apcu` until APCu releases a version that compiles against it ([`versions.txt`](versions.txt)). |
 | Thread safety | ZTS, as a multi-threaded server needs. |
 
 Nothing else is published: other platforms and extension sets are a fork away (see below).
@@ -53,7 +53,7 @@ Tags are `php-<version>`, and `php-<version>-r2`, `-r3`... when the same PHP ver
 You need your own build when your app needs an extension that isn't here, or when you deploy somewhere other than Laravel Cloud.
 
 1. Fork this repository (or use it as a template) and enable Actions.
-2. Edit [`craft.yml`](craft.yml): add or remove extensions (any [static-php-cli extension](https://static-php.dev/en/guide/extensions.html)). Edit [`versions.txt`](versions.txt) for other PHP versions. For another platform, change `runs-on` in the workflow to a runner with the OS you deploy to, because the build links against that runner's glibc.
+2. Edit [`craft.yml`](craft.yml): add or remove extensions (any [static-php-cli extension](https://static-php.dev/en/guide/extensions.html)). Edit [`versions.txt`](versions.txt) for other PHP versions; `8.6 -apcu` leaves an extension out of one version. For another platform, change `runs-on` in the workflow to a runner with the OS you deploy to, because the build links against that runner's glibc.
 3. Push. Your fork's Actions build, smoke-test and release, and keep doing so for every new PHP patch release.
 4. Point your app's build at your releases with `PHP_EMBED_URL=https://github.com/<you>/php-embed/releases/download`.
 
