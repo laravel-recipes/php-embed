@@ -79,6 +79,11 @@ jobs:
           go-version-file: smoke/go/go.mod
           cache-dependency-path: smoke/go/go.sum
 
+      - name: Install Rust
+        run: |
+          command -v cargo || curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >>"$GITHUB_PATH"
+
       - name: Smoke test (CLI, Go via FrankenPHP, Rust via the embed API)
         run: smoke/run.sh dist/php-embed-*.tar.gz
 
